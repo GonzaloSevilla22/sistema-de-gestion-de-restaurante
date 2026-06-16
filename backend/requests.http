@@ -1,0 +1,177 @@
+@baseUrl = http://localhost:8000
+
+# =============================================================================
+# TP5 — Sistema de Gestión de Catálogo
+# REST Client demos — Pedidos y DetallePedido
+# Requiere: VS Code extension "REST Client" (humao.rest-client)
+# Servidor: uvicorn app.main:app --reload  (desde backend/)
+# =============================================================================
+
+
+# =============================================================================
+# PEDIDOS
+# =============================================================================
+
+### Listar todos los pedidos
+GET {{baseUrl}}/pedidos
+Accept: application/json
+
+###
+
+### Crear un pedido
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+
+{
+  "estado": "pendiente",
+  "total": 0.0
+}
+
+###
+
+### Obtener pedido por id
+# Ajustar el id según el pedido creado
+GET {{baseUrl}}/pedidos/1
+Accept: application/json
+
+###
+
+### Actualizar estado y total de un pedido
+# Todos los campos son opcionales en PUT
+PUT {{baseUrl}}/pedidos/1
+Content-Type: application/json
+
+{
+  "estado": "confirmado",
+  "total": 1500.50
+}
+
+###
+
+### Eliminar un pedido
+# Retorna: { "ok": true }
+DELETE {{baseUrl}}/pedidos/1
+
+###
+
+
+# =============================================================================
+# DETALLE PEDIDO
+# =============================================================================
+
+### Listar todos los detalles
+GET {{baseUrl}}/detalle-pedido
+Accept: application/json
+
+###
+
+### Crear un detalle de pedido
+# pedido_id y producto_id deben existir en la base de datos
+# subtotal se calcula automáticamente: cantidad * precio_unitario
+POST {{baseUrl}}/detalle-pedido
+Content-Type: application/json
+
+{
+  "pedido_id": 1,
+  "producto_id": 1,
+  "cantidad": 2,
+  "precio_unitario": 750.25
+}
+
+###
+
+### Obtener detalle por id
+GET {{baseUrl}}/detalle-pedido/1
+Accept: application/json
+
+###
+
+### Actualizar cantidad y/o precio unitario
+# Todos los campos son opcionales en PUT
+PUT {{baseUrl}}/detalle-pedido/1
+Content-Type: application/json
+
+{
+  "cantidad": 3,
+  "precio_unitario": 750.25
+}
+
+###
+
+### Eliminar un detalle de pedido
+# Retorna: 204 No Content (sin body)
+DELETE {{baseUrl}}/detalle-pedido/1
+
+###
+
+
+# =============================================================================
+# FLUJO ENCADENADO: setup → crear pedido → agregar detalle → consultar
+# Ejecutar en orden; copiar los ids de cada respuesta al siguiente request
+# =============================================================================
+
+### SETUP 1 — Crear categoría (necesaria para crear un producto)
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "nombre": "Bebidas",
+  "descripcion": "Bebidas frías y calientes"
+}
+
+###
+
+### SETUP 2 — Crear producto en esa categoría
+# Usar el id de SETUP 1 como categoria_id
+POST {{baseUrl}}/productos
+Content-Type: application/json
+
+{
+  "nombre": "Agua mineral",
+  "descripcion": "500ml",
+  "precio": 150.00,
+  "categoria_id": 1
+}
+
+###
+
+### PASO 1 — Crear pedido vacío (estado inicial: pendiente)
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+
+{
+  "estado": "pendiente",
+  "total": 0.0
+}
+
+###
+
+### PASO 2 — Agregar detalle al pedido recién creado
+# pedido_id = id del PASO 1 | producto_id = id del SETUP 2
+POST {{baseUrl}}/detalle-pedido
+Content-Type: application/json
+
+{
+  "pedido_id": 1,
+  "producto_id": 1,
+  "cantidad": 2,
+  "precio_unitario": 150.00
+}
+
+###
+
+### PASO 3 — Consultar pedido con detalles anidados
+# La respuesta incluye el array "detalles" con cada DetallePedidoResponse
+GET {{baseUrl}}/pedidos/1
+Accept: application/json
+
+###
+
+### PASO 4 — Actualizar total del pedido (precio real tras agregar detalles)
+PUT {{baseUrl}}/pedidos/1
+Content-Type: application/json
+
+{
+  "estado": "confirmado",
+  "total": 300.00
+}
